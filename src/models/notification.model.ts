@@ -48,3 +48,12 @@ export type NotificationDocument = mongoose.Document &
   mongoose.InferSchemaType<typeof notificationSchema>;
 export type INotification = mongoose.InferSchemaType<typeof notificationSchema>;
 export const Notification = mongoose.model("Notification", notificationSchema);
+
+export async function unreadNotificationCounts(recipientId: string | mongoose.Types.ObjectId) {
+  const unread = { recipient_id: recipientId, isRead: false };
+  const [total, jobs] = await Promise.all([
+    Notification.countDocuments(unread),
+    Notification.countDocuments({ ...unread, type: { $in: ["job_status", "interview_invite"] } }),
+  ]);
+  return { total, jobs };
+}

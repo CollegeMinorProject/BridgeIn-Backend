@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { Types } from "mongoose";
 import { isLoggedInMiddleWare } from "../middleware/isLoggedIn";
-import { Notification } from "../models/notification.model";
+import { Notification, unreadNotificationCounts } from "../models/notification.model";
 import { User } from "../models/user.model";
 import { ApiError } from "../utils/ErrorHandling.ts/APIError";
 import { ApiResponse } from "../utils/ErrorHandling.ts/APIResponse";
@@ -12,14 +12,10 @@ const pageSize = 25;
 
 router.use(isLoggedInMiddleWare);
 
-async function unreadCounts(recipientId: string) {
-  const unread = { recipient_id: recipientId, isRead: false };
-  const [total, jobs] = await Promise.all([
-    Notification.countDocuments(unread),
-    Notification.countDocuments({ ...unread, type: "job_status" }),
-  ]);
-  return { total, jobs };
-}
+router.get("/unread", asyncHandler(async (req, res) => {
+  if (!req.user) throw new ApiError(401, "Not authorised");
+  res.json(new ApiResponse(200, await unreadNotificationCounts(req.user)));
+}));
 
 router.get("/", asyncHandler(async (req, res) => {
   const recipientId = req.user;
@@ -34,7 +30,7 @@ router.get("/", asyncHandler(async (req, res) => {
       recipient_id: recipientId,
       ...(before ? { _id: { $lt: before } } : {}),
     }).sort({ _id: -1 }).limit(pageSize + 1).lean(),
-    unreadCounts(recipientId),
+    unreadNotificationCounts(recipientId),
   ]);
 
   const page = documents.slice(0, pageSize);
@@ -53,6 +49,14 @@ router.get("/", asyncHandler(async (req, res) => {
   res.json(new ApiResponse(200, { items, unread, nextCursor }));
 }));
 
+router.patch("/read-all", asyncHandler(async (req, res) => {
+  const recipientId = req.user;
+  if (!recipientId) throw new ApiError(401, "Not authorised");
+
+  await Notification.updateMany({ recipient_id: recipientId, isRead: false }, { $set: { isRead: true } });
+  res.json(new ApiResponse(200, { unread: await unreadNotificationCounts(recipientId) }));
+}));
+
 router.patch("/:id/read", asyncHandler(async (req, res) => {
   const recipientId = req.user;
   if (!recipientId) throw new ApiError(401, "Not authorised");
@@ -64,7 +68,7 @@ router.patch("/:id/read", asyncHandler(async (req, res) => {
     { $set: { isRead: true } },
   );
   if (!result.matchedCount) throw new ApiError(404, "Notification not found");
-  res.json(new ApiResponse(200, { unread: await unreadCounts(recipientId) }));
+  res.json(new ApiResponse(200, { unread: await unreadNotificationCounts(recipientId) }));
 }));
 
 export default router;

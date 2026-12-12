@@ -1,6 +1,6 @@
 import { Router } from "express";
 import multer from "multer";
-import { addResume, listResumes, MAX_RESUME_BYTES, removeResume, renameResume } from "../controllers/Resume/resume.controller";
+import { addResume, listResumes, MAX_RESUME_BYTES, previewResume, removeResume, renameResume } from "../controllers/Resume/resume.controller";
 import { screenResumeController } from "../controllers/Resume/resumeScreening.controller";
 import { isLoggedInMiddleWare } from "../middleware/isLoggedIn";
 import { ApiResponse } from "../utils/ErrorHandling.ts/APIResponse";
@@ -17,6 +17,7 @@ const parseResume = multer({
 }).single("resume");
 
 router.get("/", listResumes);
+router.get("/:id/pdf", previewResume);
 router.patch("/:id", renameResume);
 router.delete("/:id", removeResume);
 router.post("/", (req, res, next) => {

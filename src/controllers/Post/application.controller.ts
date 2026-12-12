@@ -133,6 +133,13 @@ export const scheduleInterview = asyncHandler(async (req, res) => {
   ).select("status interviewAt");
   if (!updated) throw new ApiError(409, "The application changed. Refresh and try again.");
 
+  await notificationEnque({
+    recipient_id: String(application.candidate_id),
+    sender_id: String(req.user),
+    type: "interview_invite",
+    reference_type: "JobApplication",
+    reference_id: String(application._id),
+  });
   res.json(new ApiResponse(200, updated, "Interview scheduled"));
 });
 

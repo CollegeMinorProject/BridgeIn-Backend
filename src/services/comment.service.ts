@@ -3,15 +3,20 @@ import { Comment } from "../models/comment.model";
 import { User } from "../models/user.model";
 import { Post } from "../models/post.model";
 import { ApiError } from "../utils/ErrorHandling.ts/APIError";
+import { notificationEnque } from "../queues/producer/producer";
 
 export const createCommentService = async (text: string, postId: string, commenterId: string) => {
   const [post, author] = await Promise.all([
-    Post.exists({ _id: postId }),
+    Post.findById(postId).select("belong_to").lean(),
     User.findById(commenterId).select("name avatar").lean(),
   ]);
   if (!post) throw new ApiError(404, "Post not found");
   if (!author) throw new ApiError(401, "Unauthorized");
   const comment = await Comment.create({ text, post_id: postId, commenter_id: commenterId });
+  await notificationEnque({
+    recipient_id: String(post.belong_to), sender_id: commenterId, type: "comment",
+    reference_type: "Post", reference_id: postId,
+  });
   return { ...comment.toObject(), commenter_id: author };
 };
 

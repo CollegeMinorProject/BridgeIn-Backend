@@ -120,6 +120,21 @@ export const getUserPostService = async (
     currentPage: page,
   };
 };
+
+export async function getSinglePost(postId: string, viewerId: string) {
+  const post = await Post.findById(postId)
+    .select("text image createdAt belong_to").lean();
+  if (!post) throw new ApiError(404, "Post not found");
+  const [author, stats] = await Promise.all([
+    User.findById(post.belong_to).select("name avatar").lean(),
+    getPostStats([post._id], new Types.ObjectId(viewerId)),
+  ]);
+  return { ...post, author, ...stats(post._id) };
+}
+function followedUserIds(userId: Types.ObjectId) {
+  return Follower.distinct("main_id", { followed_by: userId });
+}
+
 export const getUserFeedService = async (
   id: string,
   limit: number,
@@ -130,9 +145,7 @@ export const getUserFeedService = async (
   const safePage = Math.max(Math.floor(page) || 1, 1);
   const skip = (safePage - 1) * safeLimit;
 
-  const followingIds = (await Follower.find({ followed_by: userId }).distinct(
-    "main_id",
-  )) as Types.ObjectId[];
+  const followingIds = await followedUserIds(userId);
   const filter = { belong_to: { $in: followingIds, $ne: userId } };
   const [posts, total] = await Promise.all([
     Post.find(filter)
@@ -171,10 +184,10 @@ export const getJobFeedService = async (
   const safePage = Math.max(Math.floor(page) || 1, 1);
   const skip = (safePage - 1) * safeLimit;
 
-  // open jobs posted by other people
+  const followingIds = await followedUserIds(userId);
   const filter: QueryFilter<IJobPost> = {
     isOpen: true,
-    posted_by: { $ne: userId },
+    posted_by: { $in: followingIds, $ne: userId },
   };
 
   const [jobs, total] = await Promise.all([
@@ -195,14 +208,11 @@ export const getJobFeedService = async (
     .lean();
   const appliedSet = new Set(applied.map((a) => String(a.job_post_id)));
 
-  const feed = jobs.map((job: any) => {
-    const { posted_by, ...rest } = job;
-    return {
-      ...rest,
-      employer: posted_by,
-      hasApplied: appliedSet.has(String(job._id)),
-    };
-  });
+  const feed = jobs.map(({ posted_by, ...job }) => ({
+    ...job,
+    employer: posted_by,
+    hasApplied: appliedSet.has(String(job._id)),
+  }));
   return {
     jobs: feed,
     pagination: {

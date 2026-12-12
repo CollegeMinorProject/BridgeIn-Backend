@@ -7,7 +7,7 @@ import { User } from "../../models/user.model";
 import { ApiError } from "../../utils/ErrorHandling.ts/APIError";
 import { ApiResponse } from "../../utils/ErrorHandling.ts/APIResponse";
 import { asyncHandler } from "../../utils/ErrorHandling.ts/asyncHandler";
-import { deleteResume, uploadResume } from "../../utils/cloudinary";
+import { deleteResume, resumeDownloadUrl, uploadResume } from "../../utils/cloudinary";
 
 export const MAX_RESUME_BYTES = 1024 * 1024;
 const MAX_RESUMES = 10;
@@ -36,6 +36,25 @@ export const listResumes = asyncHandler(async (req, res) => {
   const resumes = await Resume.find({ belong_to: req.user })
     .select(summaryFields).sort({ uploadedAt: -1, _id: -1 }).lean();
   res.json(new ApiResponse(200, { resumes: resumes.map(summary), limit: MAX_RESUMES }));
+});
+
+export const previewResume = asyncHandler(async (req, res) => {
+  const resume = await Resume.findOne(ownerFilter(req.user, req.params.id))
+    .select("resume_link resume_public_id").lean();
+  if (!resume) throw new ApiError(404, "Resume not found");
+
+  const url = new URL(resumeDownloadUrl(resume.resume_link, resume.resume_public_id));
+  if (url.protocol !== "https:" || url.hostname !== "res.cloudinary.com") {
+    throw new ApiError(404, "Resume file not found");
+  }
+  const file = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(10_000) }).catch(() => null);
+  if (!file?.ok) throw new ApiError(502, "Could not open the resume");
+  const bytes = Buffer.from(await file.arrayBuffer());
+  if (bytes.length > MAX_RESUME_BYTES || bytes.subarray(0, 5).toString("ascii") !== "%PDF-") {
+    throw new ApiError(502, "Invalid resume PDF");
+  }
+  res.set({ "Cache-Control": "no-store", "Content-Disposition": "inline", "X-Content-Type-Options": "nosniff" });
+  res.type("application/pdf").send(bytes);
 });
 
 export const renameResume = asyncHandler(async (req, res) => {

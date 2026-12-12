@@ -24,7 +24,7 @@ import mongoose from "mongoose";
 import { otpEmailEnqueue } from "../queues/producer/producer";
 import { OTP_LIFETIME_MS } from "../queues/queuePolicy";
 import conversationModel from "../models/conversation.model";
-import { Notification } from "../models/notification.model";
+import { unreadNotificationCounts } from "../models/notification.model";
 import messageModel from "../models/message.model";
 type registerObject = {
   email: string;
@@ -231,16 +231,10 @@ export const getMe = async (id: string) => {
   const userId = user._id;
 
   const [
-    unreadNotificationsCount,
-    unreadJobNotificationsCount,
+    { total: unreadNotificationsCount, jobs: unreadJobNotificationsCount },
     conversationIds,
   ] = await Promise.all([
-    Notification.countDocuments({ recipient_id: userId, isRead: false }),
-    Notification.countDocuments({
-      recipient_id: userId,
-      isRead: false,
-      type: "job_status",
-    }),
+    unreadNotificationCounts(userId),
     conversationModel
       .find({
         $or: [{ participant1_id: userId }, { participant2_id: userId }],

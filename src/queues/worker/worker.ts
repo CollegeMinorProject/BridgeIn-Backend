@@ -2,6 +2,8 @@ import { UnrecoverableError, Worker } from "bullmq";
 import { sendEmail } from "../../utils/Mail.util";
 import redisConfig from "../../config/redis.config";
 import { createNotification, type ForCreateNotification } from "../functions/queueFunctions";
+import { chatRoom } from "../../config/chatSocket";
+import { getIO } from "../../config/socket.config";
 import {
   completedJobRetention,
   failedJobRetention,
@@ -41,10 +43,17 @@ export const emailWorker = new Worker<EmailJobData>(
 export const notificationWorker = new Worker<ForCreateNotification>(
   "notification-queue",
   async (job) => {
+    let notification;
     try {
-      await createNotification(job.data);
+      notification = await createNotification(job.data);
     } catch {
       throw new Error("NOTIFICATION_WRITE_FAILED");
+    }
+    if (!notification) return;
+    try {
+      getIO().to(chatRoom(job.data.recipient_id)).emit("notification:created");
+    } catch {
+      console.error("Could not emit saved notification");
     }
   },
   {

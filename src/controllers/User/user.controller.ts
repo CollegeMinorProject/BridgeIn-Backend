@@ -97,8 +97,7 @@ export const getUserJobFeed = asyncHandler(
       50,
     );
     const page = Math.max(Number.parseInt(String(req.query.page), 10) || 1, 1);
-    getUserJobFeed;
-    let data = await getJobFeedService(id, limit, page);
+    const data = await getJobFeedService(id, limit, page);
     res.status(200).json(new ApiResponse(200, data, httpStatusCodes[200]));
   },
 );

@@ -1,4 +1,5 @@
 import { Queue } from "bullmq";
+import { Types } from "mongoose";
 import redisConfig from "../../config/redis.config";
 import type { ForCreateNotification } from "../functions/queueFunctions";
 import { completedJobRetention, failedJobRetention, type EmailJobData } from "../queuePolicy";
@@ -44,6 +45,12 @@ export async function otpEmailEnqueue(to: string, sub: string, html: string, exp
 }
 
 export async function notificationEnque(params: ForCreateNotification) {
-  ensureProducerReady();
-  await notificationQueue.add("notification", params);
+  if (params.recipient_id === params.sender_id) return;
+  try {
+    ensureProducerReady();
+    const notificationId = new Types.ObjectId().toHexString();
+    await notificationQueue.add("notification", { ...params, notificationId }, { jobId: notificationId });
+  } catch {
+    console.error("Could not queue notification", { type: params.type });
+  }
 }

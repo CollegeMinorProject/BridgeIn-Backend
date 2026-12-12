@@ -8,6 +8,7 @@ import {
   getProfileData,
   getUserPosts,
   getUserFeed,
+  getUserJobFeed,
   updateOwnProfile,
 } from "../controllers/User/user.controller";
 
@@ -25,6 +26,7 @@ router.get("/profile/:id", readViewerIfAuthenticated, getProfileData);
 router.get("/search", isLoggedInMiddleWare, searchUsers);
 router.get("/post/:limit/:page", isLoggedInMiddleWare, getUserPosts);
 router.get("/feed", isLoggedInMiddleWare, getUserFeed);
+router.get("/feed/jobs", isLoggedInMiddleWare, getUserJobFeed);
 router.patch("/profile", isLoggedInMiddleWare, (req, res, next) => {
   parseAvatar(req, res, (error) => {
     if (!error) return next();

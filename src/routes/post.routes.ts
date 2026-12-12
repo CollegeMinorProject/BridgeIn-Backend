@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { isLoggedInMiddleWare } from "../middleware/isLoggedIn";
-import { createPost, likePost, unlikePost, likeAndDislike, getLikeDetails } from "../controllers/Post/post.controller";
+import { createPost, likePost, unlikePost, likeAndDislike, getLikeDetails, postDetails } from "../controllers/Post/post.controller";
 import { upload } from "../middleware/multer.middleware";
 import { searchJobs } from "../controllers/search.controller";
 
@@ -46,6 +46,7 @@ router.get("/jobs", getJobs);
 router.get("/jobs/search", searchJobs);
 router.get("/jobs/:jobId", getJob);
 router.patch("/jobs/:jobId", updateJobStatus);
+router.get("/:postId", postDetails);
 router.delete("/jobs/:jobId", deleteJob);
 
 export default router;
