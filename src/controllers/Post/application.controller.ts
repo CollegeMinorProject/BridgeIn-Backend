@@ -8,6 +8,12 @@ import { asyncHandler } from "../../utils/ErrorHandling.ts/asyncHandler";
 import { ApiError } from "../../utils/ErrorHandling.ts/APIError";
 import { ApiResponse } from "../../utils/ErrorHandling.ts/APIResponse";
 import { resumeDownloadUrl } from "../../utils/cloudinary";
+import { verifyInterviewAccess } from "../../services/interviewAccess";
+
+export const checkInterviewAccess = asyncHandler(async (req, res) => {
+  await verifyInterviewAccess(req.params.applicationId, req.user);
+  res.json(new ApiResponse(200, null, "Interview access verified"));
+});
 
 const sevenDays = 7 * 24 * 60 * 60 * 1000;
 const hiringRoles: UserRole[] = ["recruiter", "employer"];

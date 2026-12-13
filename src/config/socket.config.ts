@@ -1,6 +1,8 @@
 import { Server } from "socket.io";
 import { Server as HttpServer } from "http";
 
+import { verifyInterviewAccess } from "../services/interviewAccess";
+import { ApiError } from "../utils/ErrorHandling.ts/APIError";
 import { verifyAccessToken } from "../utils/token.util";
 import { chatRoom, publishPresence, registerChatEvents } from "./chatSocket";
 
@@ -67,59 +69,65 @@ export const initializeSocket = (httpServer: HttpServer): Server => {
     registerChatEvents(server, socket, userId, isOnline);
     if (!previous) void publishPresence(server, userId, true, isOnline);
 
-    socket.on("join-room", (data) => {
-      const { roomId } = data;
-      const id = userId;
-      console.log("User", id, "joined room", roomId);
-      socket.join(interviewRoom(roomId));
-      socket.emit("joined-room", { roomId });
-      socket.broadcast.to(interviewRoom(roomId)).emit("user-joined", { id });
+    let activeInterview: string | undefined;
+    let joiningInterview = false;
+
+    socket.on("join-room", async (data) => {
+      if (joiningInterview) return;
+      joiningInterview = true;
+      try {
+        const roomId = await verifyInterviewAccess(data?.roomId, userId);
+        if (!socket.connected) return;
+        const room = interviewRoom(roomId);
+        if (activeInterview === room) return;
+        if (activeInterview) await socket.leave(activeInterview);
+        await socket.join(room);
+        activeInterview = room;
+        socket.emit("joined-room", { roomId });
+        socket.to(room).emit("user-joined", { id: userId });
+      } catch (error) {
+        socket.emit("interview-access-denied", {
+          message: error instanceof ApiError ? error.message : "Could not join the interview. Please try again.",
+        });
+      } finally {
+        joiningInterview = false;
+      }
     });
 
+    function interviewPeerSocket(id: unknown) {
+      if (!activeInterview || !socket.rooms.has(activeInterview) || typeof id !== "string" || id === userId) return;
+      const members = server.sockets.adapter.rooms.get(activeInterview);
+      return Array.from(userSockets.get(id) ?? []).reverse().find(socketId => members?.has(socketId));
+    }
+
     socket.on("join-videoCall", (data) => {
-      const { id, offer } = data;
-      const socketId = getReceiverSocketId(id);
-      const from = userId;
-
-      if (!socketId) {
-        console.log(`User ${id} is not online, cannot deliver offer`);
-        return;
-      }
-
-      console.log(`User ${from} sending offer to ${id}`);
-      socket.to(socketId).emit("incomming-call", { from, offer });
+      const socketId = interviewPeerSocket(data?.id);
+      if (socketId) socket.to(socketId).emit("incomming-call", { from: userId, offer: data.offer });
     });
 
     socket.on("call-accepted", (data) => {
-      const { Id, ans } = data;
-      const socketId = getReceiverSocketId(Id);
-      if (!socketId) {
-        console.log(`User ${Id} is not online, cannot deliver answer`);
-        return;
-      }
-      socket.to(socketId).emit("call-accepted", { ans });
+      const socketId = interviewPeerSocket(data?.Id);
+      if (socketId) socket.to(socketId).emit("call-accepted", { ans: data.ans });
     });
 
     socket.on("ice-candidate", (data) => {
-      const { id, candidate } = data;
-      const socketId = getReceiverSocketId(id);
-      if (!socketId) return;
-      socket.to(socketId).emit("ice-candidate", { candidate });
+      const socketId = interviewPeerSocket(data?.id);
+      if (socketId) socket.to(socketId).emit("ice-candidate", { candidate: data.candidate });
     });
 
     // ADDED: relay whiteboard changes to everyone else in the room,
     // and cache the latest full state for late joiners
     socket.on("whiteboard-update", (data) => {
-      const { roomId, elements } = data;
-      if (!roomId) return;
+      const { roomId, elements } = data ?? {};
+      if (typeof roomId !== "string" || !socket.rooms.has(interviewRoom(roomId)) || !Array.isArray(elements)) return;
       whiteboardState[roomId] = elements;
       socket.to(interviewRoom(roomId)).emit("whiteboard-update", { elements });
     });
 
     // ADDED: send back whatever's cached for this room (empty array if nothing yet)
     socket.on("whiteboard-request-sync", (data) => {
-      const { roomId } = data;
-      if (!roomId) return;
+      const roomId = data?.roomId;
+      if (typeof roomId !== "string" || !socket.rooms.has(interviewRoom(roomId))) return;
       const elements = whiteboardState[roomId] ?? [];
       socket.emit("whiteboard-sync", { elements });
     });
