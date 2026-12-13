@@ -1,6 +1,7 @@
 import { Types } from "mongoose";
 import { z } from "zod";
 import { JOB_TYPES, JobPost } from "../../models/jobPost.model";
+import { JobApplication } from "../../models/jobApplication.model";
 import { User } from "../../models/user.model";
 import { asyncHandler } from "../../utils/ErrorHandling.ts/asyncHandler";
 import { ApiError } from "../../utils/ErrorHandling.ts/APIError";
@@ -59,9 +60,11 @@ export const deleteJob = asyncHandler(async (req, res) => {
 
 
 export const getJob = asyncHandler(async (req, res) => {
+  if (!req.user) throw new ApiError(401, "Unauthorized");
   const { jobId } = req.params;
   if (typeof jobId !== "string" || !Types.ObjectId.isValid(jobId)) throw new ApiError(400, "Invalid job ID");
   const job = await JobPost.findById(jobId).populate("posted_by", "name").lean();
   if (!job) throw new ApiError(404, "Job not found");
-  res.json(new ApiResponse(200, job));
+  const hasApplied = Boolean(await JobApplication.exists({ job_post_id: jobId, candidate_id: req.user }));
+  res.json(new ApiResponse(200, { ...job, hasApplied }));
 });

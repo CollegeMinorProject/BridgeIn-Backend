@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import { JobPost } from "../../models/jobPost.model";
 import { Resume } from "../../models/resume.model";
 import { ResumeScreening } from "../../models/resumeScreening.model";
+import { User } from "../../models/user.model";
 import { extractResumeText, screenResumeAgainstJob } from "../../services/resumeScreening.service";
 import { asyncHandler } from "../../utils/ErrorHandling.ts/asyncHandler";
 import { resumeDownloadUrl } from "../../utils/cloudinary";
@@ -12,27 +13,35 @@ import { ApiResponse } from "../../utils/ErrorHandling.ts/APIResponse";
 export const screenResumeController = asyncHandler(
   async (req: Request, res: Response) => {
     if (!req.user) throw new ApiError(401, "Unauthorized");
-    const { jobId, resumeId } = req.body;
+    const { jobId, resumeId } = req.body ?? {};
 
     if (!jobId || !resumeId) {
       throw new ApiError(400, "Both jobId and resumeId are required.");
     }
 
     if (
-      !mongoose.Types.ObjectId.isValid(jobId) ||
-      !mongoose.Types.ObjectId.isValid(resumeId)
+      typeof jobId !== "string" || !mongoose.Types.ObjectId.isValid(jobId) ||
+      typeof resumeId !== "string" || !mongoose.Types.ObjectId.isValid(resumeId)
     ) {
       throw new ApiError(400, "Invalid jobId or resumeId format.");
     }
 
-    // Fetch Job and Resume in parallel
-    const [job, resume] = await Promise.all([
+    const [candidate, job, resume] = await Promise.all([
+      User.findById(req.user).select("role").lean(),
       JobPost.findById(jobId),
       Resume.findOne({ _id: resumeId, belong_to: req.user }),
     ]);
 
+    if (candidate?.role !== "candidate") {
+      throw new ApiError(403, "Only candidates can screen a résumé.");
+    }
+
     if (!job) {
       throw new ApiError(404, "Job post not found.");
+    }
+
+    if (!job.isOpen) {
+      throw new ApiError(409, "This job is closed.");
     }
 
     if (!resume) {

@@ -1,6 +1,7 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import pdfParse from "pdf-parse";
 import { IJobPost } from "../models/jobPost.model";
+import { ApiError } from "../utils/ErrorHandling.ts/APIError";
 
 export interface ScreeningResult {
   score: number;
@@ -29,7 +30,11 @@ export const screenResumeAgainstJob = async (
   resumeText: string,
   job: IJobPost,
 ): Promise<ScreeningResult> => {
-  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+  const apiKey = process.env.GEMINI_API_KEY?.trim() || process.env.GOOGLE_API_KEY?.trim();
+  if (!apiKey) {
+    throw new ApiError(503, "AI résumé screening is unavailable because the server is missing a Gemini API key.");
+  }
+  const ai = new GoogleGenAI({ apiKey, vertexai: false });
   // 3. Build the prompt
   const prompt = `
 You are an expert technical recruiter and ATS (Applicant Tracking System).
