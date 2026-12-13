@@ -1,6 +1,11 @@
 import { UnrecoverableError, Worker } from "bullmq";
 import { sendEmail } from "../../utils/Mail.util";
 import redisConfig from "../../config/redis.config";
+import { 
+  createNotification, 
+  processPostDeletionCleanup, 
+  processPostUpdateCleanup 
+} from "../functions/queueFunctions";
 import { createNotification, type ForCreateNotification } from "../functions/queueFunctions";
 import { chatRoom } from "../../config/chatSocket";
 import { getIO } from "../../config/socket.config";
@@ -56,6 +61,10 @@ export const notificationWorker = new Worker<ForCreateNotification>(
       console.error("Could not emit saved notification");
     }
   },
+  { connection: redisConfig },
+);
+notificationWorker.on("completed", (job) => {
+  console.log(`Notification Job ${job.id} completed successfully!`);
   {
     connection: redisConfig,
     removeOnComplete: completedJobRetention,
@@ -71,6 +80,37 @@ emailWorker.on("failed", (job, error) => {
   console.error("Queue job failed", { queue: emailWorker.name, jobId: job?.id, reason });
 });
 
+notificationWorker.on("failed", (job, err) => {
+  console.error(`Notification Job ${job?.id} failed with error:`, err.message);
+});
+
+// New worker to handle background cleanup for posts
+export const postWorker = new Worker(
+  "post-queue",
+  async (job) => {
+    console.log(`Processing post background task: ${job.name}`);
+    
+    switch (job.name) {
+      case "delete-post-cleanup":
+        await processPostDeletionCleanup(job.data);
+        break;
+      case "update-post-cleanup":
+        await processPostUpdateCleanup(job.data);
+        break;
+      default:
+        console.warn(`No handler found for job: ${job.name}`);
+    }
+  },
+  { connection: redisConfig },
+);
+
+postWorker.on("completed", (job) => {
+  console.log(`Post Job ${job.id} (${job.name}) completed!`);
+});
+
+postWorker.on("failed", (job, err) => {
+  console.error(`Post Job ${job?.id} (${job?.name}) failed with error:`, err.message);
+});
 notificationWorker.on("failed", (job) => {
   if (job && job.finishedOn === undefined) return;
   console.error("Queue job failed", {

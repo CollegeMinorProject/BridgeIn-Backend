@@ -23,6 +23,7 @@ const emailQueue = new Queue<EmailJobData>("email-queue", {
   connection: producerRedis,
   defaultJobOptions,
 });
+<<<<<<< HEAD
 const notificationQueue = new Queue<ForCreateNotification>("notification-queue", {
   connection: producerRedis,
   defaultJobOptions,
@@ -30,6 +31,13 @@ const notificationQueue = new Queue<ForCreateNotification>("notification-queue",
 function ensureProducerReady() {
   if (producerRedis.status !== "ready") throw new Error("Queue is temporarily unavailable");
 }
+=======
+
+// New queue for handling post deletions and Cloudinary cleanup
+const postQueue = new Queue("post-queue", {
+  connection: redisConfig,
+});
+>>>>>>> origin/main
 
 export async function emailEnqueue(to: string, sub: string, html: string) {
   ensureProducerReady();
@@ -53,4 +61,21 @@ export async function notificationEnque(params: ForCreateNotification) {
   } catch {
     console.error("Could not queue notification", { type: params.type });
   }
+}
+// New enqueue function for post background tasks
+export async function postCleanupEnqueue(jobName: string, data: any) {
+  const res = await postQueue.add(
+    jobName,
+    data,
+    {
+      attempts: 3,
+      backoff: {
+        type: "exponential",
+        delay: 500,
+      },
+      removeOnComplete: true, // Keeps Redis memory clean
+      removeOnFail: false,    // Retains failed jobs for debugging
+    },
+  );
+  console.log(`Job ${jobName} added to Post Queue`, res.id);
 }
