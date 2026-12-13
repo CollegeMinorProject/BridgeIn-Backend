@@ -23,7 +23,6 @@ const emailQueue = new Queue<EmailJobData>("email-queue", {
   connection: producerRedis,
   defaultJobOptions,
 });
-<<<<<<< HEAD
 const notificationQueue = new Queue<ForCreateNotification>("notification-queue", {
   connection: producerRedis,
   defaultJobOptions,
@@ -31,13 +30,11 @@ const notificationQueue = new Queue<ForCreateNotification>("notification-queue",
 function ensureProducerReady() {
   if (producerRedis.status !== "ready") throw new Error("Queue is temporarily unavailable");
 }
-=======
 
 // New queue for handling post deletions and Cloudinary cleanup
 const postQueue = new Queue("post-queue", {
   connection: redisConfig,
 });
->>>>>>> origin/main
 
 export async function emailEnqueue(to: string, sub: string, html: string) {
   ensureProducerReady();

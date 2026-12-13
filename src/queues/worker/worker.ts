@@ -1,12 +1,12 @@
 import { UnrecoverableError, Worker } from "bullmq";
 import { sendEmail } from "../../utils/Mail.util";
 import redisConfig from "../../config/redis.config";
-import { 
-  createNotification, 
-  processPostDeletionCleanup, 
-  processPostUpdateCleanup 
+import {
+  createNotification,
+  processPostDeletionCleanup,
+  processPostUpdateCleanup,
+  type ForCreateNotification,
 } from "../functions/queueFunctions";
-import { createNotification, type ForCreateNotification } from "../functions/queueFunctions";
 import { chatRoom } from "../../config/chatSocket";
 import { getIO } from "../../config/socket.config";
 import {
@@ -61,16 +61,15 @@ export const notificationWorker = new Worker<ForCreateNotification>(
       console.error("Could not emit saved notification");
     }
   },
-  { connection: redisConfig },
-);
-notificationWorker.on("completed", (job) => {
-  console.log(`Notification Job ${job.id} completed successfully!`);
   {
     connection: redisConfig,
     removeOnComplete: completedJobRetention,
     removeOnFail: failedJobRetention,
   },
 );
+notificationWorker.on("completed", (job) => {
+  console.log(`Notification Job ${job.id} completed successfully!`);
+});
 
 emailWorker.on("failed", (job, error) => {
   if (job && job.finishedOn === undefined) return;
@@ -78,10 +77,6 @@ emailWorker.on("failed", (job, error) => {
     ? expiredOtp
     : "EMAIL_DELIVERY_FAILED";
   console.error("Queue job failed", { queue: emailWorker.name, jobId: job?.id, reason });
-});
-
-notificationWorker.on("failed", (job, err) => {
-  console.error(`Notification Job ${job?.id} failed with error:`, err.message);
 });
 
 // New worker to handle background cleanup for posts

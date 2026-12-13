@@ -4,7 +4,9 @@ import {
   createPost,
   likePost,
   unlikePost,
+  likeAndDislike,
   getLikeDetails,
+  postDetails,
   deletePost,
   updatePost,
 } from "../controllers/Post/post.controller";
