@@ -1,8 +1,7 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import pdfParse from "pdf-parse";
 import { IJobPost } from "../models/jobPost.model";
-
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+import { ApiError } from "../utils/ErrorHandling.ts/APIError";
 
 export interface ScreeningResult {
   score: number;
@@ -31,25 +30,24 @@ const containsSkill = (text: string, skill: string): boolean => {
   ).test(text);
 };
 
+export async function extractResumeText(resumeUrl: string): Promise<string> {
+  const response = await fetch(resumeUrl);
+  if (!response.ok) throw new Error("Failed to fetch resume PDF from Cloudinary.");
+  const parsed = await pdfParse(Buffer.from(await response.arrayBuffer()));
+  const text = parsed.text.trim();
+  if (!text) throw new Error("Could not extract text from the resume PDF.");
+  return text;
+}
+
 export const screenResumeAgainstJob = async (
-  resumeLink: string,
-  job: IJobPost
+  resumeText: string,
+  job: IJobPost,
 ): Promise<ScreeningResult> => {
-  // 1. Download PDF from Cloudinary URL
-  const pdfResponse = await fetch(resumeLink);
-  if (!pdfResponse.ok) {
-    throw new Error("Failed to fetch resume PDF from Cloudinary.");
+  const apiKey = process.env.GEMINI_API_KEY?.trim() || process.env.GOOGLE_API_KEY?.trim();
+  if (!apiKey) {
+    throw new ApiError(503, "AI résumé screening is unavailable because the server is missing a Gemini API key.");
   }
-  const arrayBuffer = await pdfResponse.arrayBuffer();
-  const pdfBuffer = Buffer.from(arrayBuffer);
-
-  // 2. Extract text from PDF
-  const pdfData = await pdfParse(pdfBuffer);
-  const resumeText = pdfData.text.trim();
-
-  if (!resumeText) {
-    throw new Error("Could not extract text from the resume PDF.");
-  }
+  const ai = new GoogleGenAI({ apiKey, vertexai: false });
 
   const requirements = Array.isArray(job.requirements)
     ? job.requirements

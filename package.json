@@ -4,13 +4,16 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "dev": "tsx watch src/index.ts"
+    "dev": "tsx watch src/index.ts",
+    "create-admin": "node --import tsx scripts/create-admin.ts",
+    "seed-demo": "node --import tsx scripts/seed-demo.ts",
+    "create-search-indexes": "node --import tsx scripts/create-search-indexes.ts"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@google/genai": "^3.6.1",
+    "@google/genai": "^3.9.0",
     "bcrypt": "^6.0.0",
     "bullmq": "^6.4.0",
     "cloudinary": "^2.10.0",

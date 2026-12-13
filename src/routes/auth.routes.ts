@@ -6,24 +6,45 @@ import {
   logoutHandler,
   googleAuthCallBackHandler,
   getNewAccessToken,
-  GenerateResetPasswordlink,
   ResetPassword,
   sendLogInWithOTPEmailHandler,
   verifyOTPHandler,
   Me,
+  GenerateResetPasswordlinkHandler,
 } from "../controllers/Auth/auth.controller";
 import { isLoggedInMiddleWare } from "../middleware/isLoggedIn";
+import {
+  authRateLimiter,
+  credentialRateLimiter,
+  emailCodeRateLimiter,
+} from "../middleware/RateLimitter";
+
 const router = Router();
-router.post("/register", registerHandler);
-router.post("/login", loginHandler);
-router.post("/verifyEmail", verifyEmailHandler);
+router.use(authRateLimiter);
+//attached to frontend
+//register login verifyEmail getNewAccessToken logout me gooogle/callback
+//resently modified
+router.post("/register", emailCodeRateLimiter, registerHandler);
+router.post("/login", credentialRateLimiter, loginHandler);
+router.post("/verifyEmail", credentialRateLimiter, verifyEmailHandler);
 router.post("/getNewAccessToken", getNewAccessToken);
 router.get("/logout", isLoggedInMiddleWare, logoutHandler);
-router.post("/generateresetpasswordlink", GenerateResetPasswordlink);
-router.get("/resetpassword", ResetPassword);
-router.post("/google/callback", googleAuthCallBackHandler);
-router.post("/set-OTP", sendLogInWithOTPEmailHandler);
-router.post("/verifyOTP", verifyOTPHandler);
-router.post("/logout", logoutHandler);
+router.post(
+  "/generateResetPasswordOTP",
+  emailCodeRateLimiter,
+  GenerateResetPasswordlinkHandler,
+);
+router.post("/resetPassword", credentialRateLimiter, ResetPassword);
+router.post(
+  "/generateLogInOTP",
+  emailCodeRateLimiter,
+  sendLogInWithOTPEmailHandler,
+);
+router.post("/LogInWithOTP", credentialRateLimiter, verifyOTPHandler);
+router.post(
+  "/google/callback",
+  credentialRateLimiter,
+  googleAuthCallBackHandler,
+);
 router.get("/me", isLoggedInMiddleWare, Me);
 export default router;
