@@ -1,33 +1,30 @@
 import {
   Notification,
   NotificationType,
+  NotificationReference,
 } from "../../models/notification.model";
 import like from "../../models/like.model";
 import { Comment } from "../../models/comment.model";
 import { deleteFromCloudinary } from "../../utils/cloudinary";
 
 export type ForCreateNotification = {
+  notificationId?: string;
   recipient_id: string;
   sender_id: string;
   type: NotificationType;
+  reference_type?: NotificationReference;
+  reference_id?: string;
 };
 
 export const createNotification = async (data: ForCreateNotification) => {
-  try {
-    if (data.recipient_id === data.sender_id) {
-      return null;
-    }
-    const notification = new Notification({
-      recipient_id: data.recipient_id,
-      sender_id: data.sender_id,
-      type: data.type,
-    });
-    const savedNotification = await notification.save();
-    return savedNotification;
-  } catch (error) {
-    console.error("Error creating notification:", error);
-    throw new Error("Failed to create notification");
-  }
+  if (data.recipient_id === data.sender_id) return null;
+  const { notificationId, ...fields } = data;
+  if (!notificationId) return Notification.create(fields);
+  return Notification.findOneAndUpdate(
+    { _id: notificationId },
+    { $setOnInsert: { ...fields, createdAt: new Date() } },
+    { upsert: true, new: true, runValidators: true, timestamps: false },
+  );
 };
 
 export const processPostDeletionCleanup = async (data: { postId: string; imageUrl?: string }) => {

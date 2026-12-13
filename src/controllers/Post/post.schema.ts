@@ -1,6 +1,6 @@
 import { z } from "zod";
 export const createPostSchema = z.object({
-  text: z.string().max(300).min(1),
+  text: z.string().trim().max(300).min(1),
 });
 export const updatePostSchema = z.object({
   text: z.string()
