@@ -2,7 +2,11 @@ import { Queue } from "bullmq";
 import { Types } from "mongoose";
 import redisConfig from "../../config/redis.config";
 import type { ForCreateNotification } from "../functions/queueFunctions";
-import { completedJobRetention, failedJobRetention, type EmailJobData } from "../queuePolicy";
+import {
+  completedJobRetention,
+  failedJobRetention,
+  type EmailJobData,
+} from "../queuePolicy";
 
 const defaultJobOptions = {
   attempts: 3,
@@ -23,30 +27,44 @@ const emailQueue = new Queue<EmailJobData>("email-queue", {
   connection: producerRedis,
   defaultJobOptions,
 });
-const notificationQueue = new Queue<ForCreateNotification>("notification-queue", {
-  connection: producerRedis,
-  defaultJobOptions,
-});
-function ensureProducerReady() {
-  if (producerRedis.status !== "ready") throw new Error("Queue is temporarily unavailable");
-}
+const notificationQueue = new Queue<ForCreateNotification>(
+  "notification-queue",
+  {
+    connection: producerRedis,
+    defaultJobOptions,
+  },
+);
 
 // New queue for handling post deletions and Cloudinary cleanup
 const postQueue = new Queue("post-queue", {
   connection: redisConfig,
 });
 
+function ensureProducerReady() {
+  if (producerRedis.status !== "ready")
+    throw new Error("Queue is temporarily unavailable");
+}
+
 export async function emailEnqueue(to: string, sub: string, html: string) {
   ensureProducerReady();
   await emailQueue.add("email", { to, sub, html });
 }
 
-export async function otpEmailEnqueue(to: string, sub: string, html: string, expiresAt: number) {
+export async function otpEmailEnqueue(
+  to: string,
+  sub: string,
+  html: string,
+  expiresAt: number,
+) {
   ensureProducerReady();
-  await emailQueue.add("otp-email", { to, sub, html, expiresAt }, {
-    removeOnComplete: true,
-    removeOnFail: true,
-  });
+  await emailQueue.add(
+    "otp-email",
+    { to, sub, html, expiresAt },
+    {
+      removeOnComplete: true,
+      removeOnFail: true,
+    },
+  );
 }
 
 export async function notificationEnque(params: ForCreateNotification) {
@@ -54,25 +72,25 @@ export async function notificationEnque(params: ForCreateNotification) {
   try {
     ensureProducerReady();
     const notificationId = new Types.ObjectId().toHexString();
-    await notificationQueue.add("notification", { ...params, notificationId }, { jobId: notificationId });
+    await notificationQueue.add(
+      "notification",
+      { ...params, notificationId },
+      { jobId: notificationId },
+    );
   } catch {
     console.error("Could not queue notification", { type: params.type });
   }
 }
 // New enqueue function for post background tasks
 export async function postCleanupEnqueue(jobName: string, data: any) {
-  const res = await postQueue.add(
-    jobName,
-    data,
-    {
-      attempts: 3,
-      backoff: {
-        type: "exponential",
-        delay: 500,
-      },
-      removeOnComplete: true, // Keeps Redis memory clean
-      removeOnFail: false,    // Retains failed jobs for debugging
+  const res = await postQueue.add(jobName, data, {
+    attempts: 3,
+    backoff: {
+      type: "exponential",
+      delay: 500,
     },
-  );
+    removeOnComplete: true, // Keeps Redis memory clean
+    removeOnFail: false, // Retains failed jobs for debugging
+  });
   console.log(`Job ${jobName} added to Post Queue`, res.id);
 }
