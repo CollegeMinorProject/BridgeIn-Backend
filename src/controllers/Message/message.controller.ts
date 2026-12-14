@@ -15,8 +15,12 @@ export const sendMessage = asyncHandler(
     }
 
     const { receiverId, text, image } = parsedData.data;
+<<<<<<< HEAD
     const senderId = req.user;
     if (!senderId) throw new ApiError(401, "Not authorised");
+=======
+    const senderId = (req as any).user;
+>>>>>>> f06d3345600cb5cf1db3807b038ee4d35032fe39
     // 2. Pass validated data to the Service Layer
     const message = await sendMessageService(senderId, receiverId, text, image);
 
@@ -30,7 +34,11 @@ export const sendMessage = asyncHandler(
 export const getMessages = asyncHandler(
   async (req: Request, res: Response) => {
     const userToChatId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+<<<<<<< HEAD
     const myId = req.user;
+=======
+    const myId = (req as any).user?._id;
+>>>>>>> f06d3345600cb5cf1db3807b038ee4d35032fe39
 
     if (!userToChatId || !myId) {
       throw new ApiError(400, "Missing user IDs");

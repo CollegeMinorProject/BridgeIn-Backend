@@ -1,5 +1,6 @@
 import { v2 as cloudinary, UploadApiResponse } from "cloudinary";
 import fs from "fs";
+<<<<<<< HEAD
 import { randomUUID } from "node:crypto";
 import getEnv from "../getEnv";
 
@@ -32,6 +33,17 @@ export async function deleteAvatar(publicId?: string | null) {
 export const uploadOnCloudinary = async (
   localFilePath: string,
 ): Promise<{ url: string; publicId: string } | null> => {
+=======
+import getEnv from "../getEnv";
+cloudinary.config({
+  cloud_name: getEnv.CLOUDNAME,
+  api_key: getEnv.CLOUDINAEY_API_KEY,
+  api_secret: getEnv.CLOUDINARY_SECRET,
+});
+export const uploadOnCloudinary = async (
+  localFilePath: string,
+): Promise<string | null> => {
+>>>>>>> f06d3345600cb5cf1db3807b038ee4d35032fe39
   try {
     if (!localFilePath) return null;
     const response: UploadApiResponse = await cloudinary.uploader.upload(
@@ -40,15 +52,23 @@ export const uploadOnCloudinary = async (
         resource_type: "auto",
       },
     );
+<<<<<<< HEAD
     return { url: response.secure_url, publicId: response.public_id };
   } catch (error: unknown) {
     if (fs.existsSync(localFilePath)) {
       fs.unlinkSync(localFilePath);
     }
+=======
+    fs.unlinkSync(localFilePath);
+    return response.url;
+  } catch (error: unknown) {
+    fs.unlinkSync(localFilePath);
+>>>>>>> f06d3345600cb5cf1db3807b038ee4d35032fe39
     console.error("Cloudinary upload failed:", error);
     return null;
   }
 };
+<<<<<<< HEAD
 
 export const deleteFromCloudinary = async (imageUrl: string): Promise<void> => {
   try {
@@ -91,3 +111,5 @@ export async function deleteResume(publicId: string) {
   const { result } = await cloudinary.uploader.destroy(publicId, { resource_type: "raw", type: "authenticated", invalidate: true });
   if (result !== "ok" && result !== "not found") throw new Error("Resume file could not be deleted");
 }
+=======
+>>>>>>> f06d3345600cb5cf1db3807b038ee4d35032fe39

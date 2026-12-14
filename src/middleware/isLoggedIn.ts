@@ -29,9 +29,13 @@ export const isLoggedInMiddleWare = async (
     return;
   }
   next();
+<<<<<<< HEAD
 };
 
 export function readViewerIfAuthenticated(req: Request, res: Response, next: NextFunction) {
   if (req.headers.authorization === undefined) return next();
   return isLoggedInMiddleWare(req, res, next);
 }
+=======
+};
+>>>>>>> f06d3345600cb5cf1db3807b038ee4d35032fe39
