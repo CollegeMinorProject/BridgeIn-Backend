@@ -5,21 +5,13 @@ const conversationSchema = new Schema(
   {
     participant1_id: {
       type: Schema.Types.ObjectId,
-<<<<<<< HEAD
       ref: "User",
-=======
-      ref: "user",
->>>>>>> f06d3345600cb5cf1db3807b038ee4d35032fe39
       required: true,
       index: true,
     },
     participant2_id: {
       type: Schema.Types.ObjectId,
-<<<<<<< HEAD
       ref: "User",
-=======
-      ref: "user",
->>>>>>> f06d3345600cb5cf1db3807b038ee4d35032fe39
       required: true,
       index: true,
     },
@@ -36,11 +28,7 @@ const conversationSchema = new Schema(
     },
   },
   {
-<<<<<<< HEAD
     timestamps: { createdAt: true, updatedAt: false },
-=======
-    timestamps: true,
->>>>>>> f06d3345600cb5cf1db3807b038ee4d35032fe39
   },
 );
 conversationSchema.index(

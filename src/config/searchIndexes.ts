@@ -7,7 +7,12 @@ export const profileSearchIndex = {
         _id: { type: "objectId" },
         name: [
           { type: "string" },
-          { type: "autocomplete", tokenization: "edgeGram", minGrams: 1, maxGrams: 15 },
+          {
+            type: "autocomplete",
+            tokenization: "edgeGram",
+            minGrams: 1,
+            maxGrams: 15,
+          },
         ],
         description: { type: "string" },
       },
