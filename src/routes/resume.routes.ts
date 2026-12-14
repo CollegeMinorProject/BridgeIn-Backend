@@ -1,4 +1,5 @@
 import { Router } from "express";
+<<<<<<< HEAD
 import multer from "multer";
 import { addResume, listResumes, MAX_RESUME_BYTES, previewResume, removeResume, renameResume } from "../controllers/Resume/resume.controller";
 import { screenResumeController } from "../controllers/Resume/resumeScreening.controller";
@@ -32,3 +33,13 @@ router.post("/", (req, res, next) => {
 router.post("/screen", screenResumeController);
 
 export default router;
+=======
+import { screenResumeController } from "../controllers/Resume/resumeScreening.controller";
+import { isLoggedInMiddleWare } from "../middleware/isLoggedIn";
+
+const router = Router();
+
+router.post("/screen", isLoggedInMiddleWare, screenResumeController);
+
+export default router;
+>>>>>>> f06d3345600cb5cf1db3807b038ee4d35032fe39

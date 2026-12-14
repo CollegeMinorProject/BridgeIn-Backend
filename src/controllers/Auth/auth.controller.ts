@@ -1,8 +1,11 @@
 import { Request, Response } from "express";
 import {
   loginSchema,
+<<<<<<< HEAD
   LogInWithOtpSchema,
   OnlyEmailSchema,
+=======
+>>>>>>> f06d3345600cb5cf1db3807b038ee4d35032fe39
   RegisterEmailOTPVerificationSchema,
   registerSchema,
   zodHandleOTPSchema,
@@ -52,7 +55,11 @@ export const verifyEmailHandler = asyncHandler(
       throw new ApiError(403, "Invalid Request");
     }
     let { refreshToken, accessToken } = await registerUser(
+<<<<<<< HEAD
       result.data.email.trim().toLowerCase(),
+=======
+      result.data.email,
+>>>>>>> f06d3345600cb5cf1db3807b038ee4d35032fe39
       result.data.otp,
     );
     setRefreshTokenAndAccessTokenInCookies(res, refreshToken, accessToken);
@@ -111,6 +118,7 @@ export const logoutHandler = asyncHandler(
   },
 );
 //working
+<<<<<<< HEAD
 export const GenerateResetPasswordlinkHandler = asyncHandler(
   async (req: Request, res: Response) => {
     const zvarification = OnlyEmailSchema.safeParse(req.body);
@@ -120,12 +128,24 @@ export const GenerateResetPasswordlinkHandler = asyncHandler(
     const { email } = zvarification.data;
     const normalizedEmail = email.toLowerCase().trim();
     await GenerateResetPasswordLinkService(normalizedEmail);
+=======
+export const GenerateResetPasswordlink = asyncHandler(
+  async (req: Request, res: Response) => {
+    const zvarification = loginSchema.safeParse(req.body);
+    if (!zvarification.success) {
+      throw new ApiError(400, "Invalid credential");
+    }
+    const { email, password } = zvarification.data;
+    const normalizedEmail = email.toLowerCase().trim();
+    await GenerateResetPasswordLinkService(normalizedEmail, password);
+>>>>>>> f06d3345600cb5cf1db3807b038ee4d35032fe39
     return res
       .status(201)
       .json(new ApiResponse(201, {}, "Reset Password Link send"));
   },
 );
 //working
+<<<<<<< HEAD
 export const ResetPassword = asyncHandler(async (req: Request, res: Response) => {
   const zvarification = LogInWithOtpSchema.safeParse(req.body);
   if (!zvarification.success) {
@@ -135,6 +155,16 @@ export const ResetPassword = asyncHandler(async (req: Request, res: Response) =>
   await ResetPasswordService(email.trim().toLowerCase(), password, otp);
   return res.status(201).json(new ApiResponse(201, "Password Reset"));
 });
+=======
+export const ResetPassword = async (req: Request, res: Response) => {
+  const token = req.query.token as string | undefined;
+  if (!token) {
+    throw new ApiError(401, "Invalid Request");
+  }
+  await ResetPasswordService(token);
+  return res.status(201).json(new ApiResponse(201, "Password Reset"));
+};
+>>>>>>> f06d3345600cb5cf1db3807b038ee4d35032fe39
 //working
 export const googleAuthStartHandler = asyncHandler(
   async (_req: Request, res: Response) => {
@@ -155,8 +185,13 @@ export const googleAuthCallBackHandler = asyncHandler(
     if (!code) {
       throw new ApiError(400, "Missing code in callback");
     }
+<<<<<<< HEAD
     const accessToken = await googleAuthCallBackService(res, code);
     res.status(200).json(new ApiResponse(200, { accessToken }, "Logged In"));
+=======
+    await googleAuthCallBackService(res, code);
+    res.status(200).json(new ApiResponse(200, "Logged In"));
+>>>>>>> f06d3345600cb5cf1db3807b038ee4d35032fe39
   },
 );
 export const sendLogInWithOTPEmailHandler = asyncHandler(
@@ -166,7 +201,11 @@ export const sendLogInWithOTPEmailHandler = asyncHandler(
     if (!verification.success) {
       throw new ApiError(400, "Bad Request");
     }
+<<<<<<< HEAD
     await setLogInOTP(verification.data.trim().toLowerCase());
+=======
+    await setLogInOTP(email);
+>>>>>>> f06d3345600cb5cf1db3807b038ee4d35032fe39
     res.status(200).json(new ApiResponse(200, "OTP send to your email"));
   },
 );
@@ -177,7 +216,11 @@ export const verifyOTPHandler = asyncHandler(
       throw new ApiError(400, "Bad Request");
     }
     let { refreshToken, accessToken } = await validateLogInOTP(
+<<<<<<< HEAD
       verification.data.email.trim().toLowerCase(),
+=======
+      verification.data.email,
+>>>>>>> f06d3345600cb5cf1db3807b038ee4d35032fe39
       verification.data.otp,
     );
     setRefreshTokenAndAccessTokenInCookies(res, refreshToken, accessToken);

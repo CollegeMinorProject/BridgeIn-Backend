@@ -1,4 +1,5 @@
 import { Router } from "express";
+<<<<<<< HEAD
 import multer from "multer";
 import { ApiResponse } from "../utils/ErrorHandling.ts/APIResponse";
 // We will apply this middleware to the test route below so TypeScript knows it is being used!
@@ -36,5 +37,18 @@ router.patch("/profile", isLoggedInMiddleWare, (req, res, next) => {
     res.status(status).json(new ApiResponse(status, null, message));
   });
 }, updateOwnProfile);
+=======
+// We will apply this middleware to the test route below so TypeScript knows it is being used!
+import { isLoggedInMiddleWare } from "../middleware/isLoggedIn";
+import {
+  getProfileData,
+  getUserPosts,
+} from "../controllers/User/user.controller";
+
+const router = Router();
+
+router.get("/profile/:id", getProfileData);
+router.get("/post/:limit/:page", getUserPosts);
+>>>>>>> f06d3345600cb5cf1db3807b038ee4d35032fe39
 router.use(isLoggedInMiddleWare);
 export default router;

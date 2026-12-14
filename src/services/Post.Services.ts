@@ -1,4 +1,5 @@
 import { Post } from "../models/post.model";
+<<<<<<< HEAD
 import { ApiError } from "../utils/ErrorHandling.ts/APIError";
 import { uploadOnCloudinary } from "../utils/cloudinary";
 import { ApiError } from "../utils/ErrorHandling.ts/APIError";
@@ -63,3 +64,27 @@ export const updatePostService = async (
   
   return post;
 };
+=======
+import { uploadOnCloudinary } from "../utils/cloudinary";
+
+export const createPostService = async (
+  text: string,
+  belong_to: string,
+  image: string | undefined,
+) => {
+  if (!image) {
+    await Post.create({
+      belong_to,
+      text,
+    });
+  } else {
+    let response: string | null = await uploadOnCloudinary(image);
+    await Post.create({
+      belong_to,
+      text,
+      image: response,
+    });
+  }
+  return text;
+};
+>>>>>>> f06d3345600cb5cf1db3807b038ee4d35032fe39

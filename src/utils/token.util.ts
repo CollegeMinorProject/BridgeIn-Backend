@@ -1,4 +1,7 @@
+<<<<<<< HEAD
 import { createHash, randomUUID } from "node:crypto";
+=======
+>>>>>>> f06d3345600cb5cf1db3807b038ee4d35032fe39
 import jwt from "jsonwebtoken";
 import getEnv from "../getEnv";
 import { Response } from "express";
@@ -10,6 +13,7 @@ export function createAccessToken(payload: any) {
 export function createRefreshToken(payload: any) {
   return jwt.sign(payload, getEnv.JWT_REFRESH_SECRET, {
     expiresIn: "7d",
+<<<<<<< HEAD
     jwtid: randomUUID(),
   });
 }
@@ -17,6 +21,10 @@ export function hashRefreshToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
+=======
+  });
+}
+>>>>>>> f06d3345600cb5cf1db3807b038ee4d35032fe39
 export function verifyRefreshToken(token: string) {
   return jwt.verify(token, getEnv.JWT_REFRESH_SECRET);
 }

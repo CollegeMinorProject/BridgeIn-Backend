@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { ApiResponse } from "../../utils/ErrorHandling.ts/APIResponse";
 import { asyncHandler } from "../../utils/ErrorHandling.ts/asyncHandler";
+<<<<<<< HEAD
 import { createPostSchema, updatePostSchema } from "./post.schema";
 import { ApiError } from "../../utils/ErrorHandling.ts/APIError";
 import { createPostService, 
@@ -29,6 +30,14 @@ function queuePostLike(postId: string, senderId: string, authorId: Types.ObjectI
     reference_type: "Post", reference_id: postId,
   });
 }
+=======
+import { createPostSchema } from "./post.schema";
+import { ApiError } from "../../utils/ErrorHandling.ts/APIError";
+import { createPostService } from "../../services/Post.Services";
+import like from "../../models/like.model";
+import { Post } from "../../models/post.model";
+import { User } from "../../models/user.model";
+>>>>>>> f06d3345600cb5cf1db3807b038ee4d35032fe39
 
 //create post
 export const createPost = asyncHandler(async (req: Request, res: Response) => {
@@ -37,8 +46,16 @@ export const createPost = asyncHandler(async (req: Request, res: Response) => {
   if (!result.success) {
     throw new ApiError(403, "Invalid data");
   }
+<<<<<<< HEAD
   if (!req.user) throw new ApiError(401, "Unauthorized");
   await createPostService(result.data.text, req.user, file);
+=======
+  try {
+    await createPostService(result.data.text, req.user, file);
+  } catch (error) {
+    throw new ApiError(500, "Something went wrong");
+  }
+>>>>>>> f06d3345600cb5cf1db3807b038ee4d35032fe39
   res
     .status(200)
     .json(
@@ -65,8 +82,13 @@ export const likePost = asyncHandler(async (req: Request, res: Response) => {
   }
 
   const existingLike = await like.findOne({
+<<<<<<< HEAD
     post_id: postId,
     liked_by: userId,
+=======
+    postid: postId,
+    LikedBy: userId,
+>>>>>>> f06d3345600cb5cf1db3807b038ee4d35032fe39
   });
 
   if (existingLike) {
@@ -74,10 +96,16 @@ export const likePost = asyncHandler(async (req: Request, res: Response) => {
   }
 
   await like.create({
+<<<<<<< HEAD
     post_id: postId,
     liked_by: userId,
   });
   await queuePostLike(postId, userId, post.belong_to);
+=======
+    postid: postId,
+    LikedBy: userId,
+  });
+>>>>>>> f06d3345600cb5cf1db3807b038ee4d35032fe39
 
   return res
     .status(201)
@@ -98,8 +126,13 @@ export const unlikePost = asyncHandler(async (req: Request, res: Response) => {
     throw new ApiError(404, "Post not found");
   }
   const deletedLike = await like.findOneAndDelete({
+<<<<<<< HEAD
     post_id: postId,
     liked_by: userId,
+=======
+    postid: postId,
+    LikedBy: userId,
+>>>>>>> f06d3345600cb5cf1db3807b038ee4d35032fe39
   });
 
   if (!deletedLike) {
@@ -112,6 +145,7 @@ export const unlikePost = asyncHandler(async (req: Request, res: Response) => {
 });
 
 // Get like details
+<<<<<<< HEAD
 export const likeAndDislike = asyncHandler(async (req, res) => {
   const { postId } = req.params;
   const userId = req.user;
@@ -142,6 +176,8 @@ export const likeAndDislike = asyncHandler(async (req, res) => {
   res.json(new ApiResponse(200, { likesCount, isLikedByMe: Boolean(ownLike) }));
 });
 
+=======
+>>>>>>> f06d3345600cb5cf1db3807b038ee4d35032fe39
 export const getLikeDetails = asyncHandler(
   async (req: Request, res: Response) => {
     const postId = req.params.postId as string;
@@ -152,10 +188,17 @@ export const getLikeDetails = asyncHandler(
       throw new ApiError(404, "Post not found");
     }
 
+<<<<<<< HEAD
     const likes = await like.find({ post_id: postId });
 
     const users = await User.find(
       { _id: { $in: likes.map((item) => item.liked_by) } },
+=======
+    const likes = await like.find({ postid: postId });
+
+    const users = await User.find(
+      { _id: { $in: likes.map((item: any) => item.LikedBy) } },
+>>>>>>> f06d3345600cb5cf1db3807b038ee4d35032fe39
       "name avatar",
     );
 
@@ -171,6 +214,7 @@ export const getLikeDetails = asyncHandler(
     );
   },
 );
+<<<<<<< HEAD
 
 //delete post
 export const deletePost = asyncHandler(async (req: Request, res: Response) => {
@@ -215,6 +259,9 @@ export const updatePost = asyncHandler(async (req: Request, res: Response) => {
     .json(new ApiResponse(200, updatedPost, "Post updated successfully"));
 });
 //delete post (deletes related likes, comments)
+=======
+//delete post
+>>>>>>> f06d3345600cb5cf1db3807b038ee4d35032fe39
 //update post
 //comment on post
 //get comment in bunch

@@ -8,11 +8,16 @@ const resumeSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
+<<<<<<< HEAD
     resume_link: {
+=======
+    resumeLink: {
+>>>>>>> f06d3345600cb5cf1db3807b038ee4d35032fe39
       type: String,
       required: true,
       trim: true,
     },
+<<<<<<< HEAD
     resume_public_id: { type: String, trim: true },
     name: { type: String, trim: true, maxlength: 100 },
     slot: { type: Number },
@@ -28,6 +33,14 @@ resumeSchema.index({ belong_to: 1, slot: 1 }, {
   partialFilterExpression: { slot: { $type: "number" } },
 });
 
+=======
+  },
+  {
+    timestamps: true,
+  },
+);
+
+>>>>>>> f06d3345600cb5cf1db3807b038ee4d35032fe39
 export type ResumeDocument = mongoose.Document &
   mongoose.InferSchemaType<typeof resumeSchema>;
 export type IResume = mongoose.InferSchemaType<typeof resumeSchema>;

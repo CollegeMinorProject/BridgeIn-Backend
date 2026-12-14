@@ -1,6 +1,14 @@
+<<<<<<< HEAD
 import { UnrecoverableError, Worker } from "bullmq";
+import { MockInterview } from "../../models/mockInterview.model";
+import { evaluateMockInterview } from "../../services/mockInterviewEvaluation.service";
+import { processMockInterviewAutoSubmit } from "../../services/mockInterviewSubmission.service";
 import { sendEmail } from "../../utils/Mail.util";
 import redisConfig from "../../config/redis.config";
+import {
+  MOCK_INTERVIEW_QUEUE,
+  type MockInterviewJobData,
+} from "../mockInterview.queue";
 import {
   createNotification,
   processPostDeletionCleanup,
@@ -67,6 +75,67 @@ export const notificationWorker = new Worker<ForCreateNotification>(
     removeOnFail: failedJobRetention,
   },
 );
+
+export const mockInterviewWorker = new Worker<MockInterviewJobData>(
+  MOCK_INTERVIEW_QUEUE,
+  async (job) => {
+    const { interviewId } = job.data;
+
+    if (job.name === "auto-submit") {
+      await processMockInterviewAutoSubmit(interviewId);
+      return;
+    }
+
+    if (job.name === "evaluate") {
+      const interview = await MockInterview.findOne({
+        _id: interviewId,
+        status: "evaluating",
+      });
+      if (!interview) return;
+
+      const evaluation = await evaluateMockInterview(interview);
+      const evaluationUpdates: Record<string, unknown> = {
+        status: "completed",
+        overall_score: evaluation.overall_score,
+        final_report: evaluation.final_report,
+      };
+      for (const item of evaluation.question_evaluations) {
+        evaluationUpdates[`questions.${item.question_number - 1}.evaluation`] =
+          item.evaluation;
+      }
+      await MockInterview.findOneAndUpdate(
+        { _id: interviewId, status: "evaluating" },
+        { $set: evaluationUpdates },
+        { runValidators: true },
+      );
+    }
+  },
+  {
+    connection: redisConfig,
+    removeOnComplete: completedJobRetention,
+    removeOnFail: failedJobRetention,
+  },
+);
+
+mockInterviewWorker.on("failed", (job, error) => {
+  if (
+    !job ||
+    job.name !== "evaluate" ||
+    job.attemptsMade < Number(job.opts.attempts ?? 1)
+  ) {
+    return;
+  }
+  void MockInterview.updateOne(
+    { _id: job.data.interviewId, status: "evaluating" },
+    { $set: { status: "evaluation_failed" } },
+  ).catch(() => {
+    console.error("Could not mark mock interview evaluation as failed");
+  });
+  console.error("Mock interview evaluation failed after retries", {
+    interviewId: job.data.interviewId,
+    message: error.message,
+  });
+});
 notificationWorker.on("completed", (job) => {
   console.log(`Notification Job ${job.id} completed successfully!`);
 });
@@ -95,10 +164,23 @@ export const postWorker = new Worker(
       default:
         console.warn(`No handler found for job: ${job.name}`);
     }
+=======
+import { Worker } from "bullmq";
+import { sendEmail } from "../../utils/Mail.util";
+import redisConfig from "../../config/redis.config";
+import { createNotification } from "../functions/queueFunctions";
+
+export const emailWorker = new Worker(
+  "email-queue",
+  async (job) => {
+    console.log(`Processing email job: ${job.id}`);
+    await sendEmail(job.data.to, job.data.sub, job.data.html);
+>>>>>>> f06d3345600cb5cf1db3807b038ee4d35032fe39
   },
   { connection: redisConfig },
 );
 
+<<<<<<< HEAD
 postWorker.on("completed", (job) => {
   console.log(`Post Job ${job.id} (${job.name}) completed!`);
 });
@@ -115,8 +197,34 @@ notificationWorker.on("failed", (job) => {
   });
 });
 
-for (const worker of [emailWorker, notificationWorker]) {
+for (const worker of [emailWorker, notificationWorker, mockInterviewWorker]) {
   worker.on("error", () => {
     console.error("Queue worker error", { queue: worker.name, reason: "WORKER_ERROR" });
   });
 }
+=======
+emailWorker.on("completed", (job) => {
+  console.log(`Email Job ${job.id} completed successfully!`);
+});
+
+emailWorker.on("failed", (job, err) => {
+  console.error(`Email Job ${job?.id} failed with error:`, err.message);
+});
+
+export const notificationWorker = new Worker(
+  "notification-queue",
+  async (job) => {
+    console.log(`Processing notification job: ${job.id}`);
+    await createNotification({ ...job.data });
+  },
+  { connection: redisConfig }, // FIX: Added redis connection here
+);
+
+notificationWorker.on("completed", (job) => {
+  console.log(`Notification Job ${job.id} completed successfully!`);
+});
+
+notificationWorker.on("failed", (job, err) => {
+  console.error(`Notification Job ${job?.id} failed with error:`, err.message);
+});
+>>>>>>> f06d3345600cb5cf1db3807b038ee4d35032fe39

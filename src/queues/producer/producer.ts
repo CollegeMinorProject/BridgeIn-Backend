@@ -1,4 +1,5 @@
 import { Queue } from "bullmq";
+<<<<<<< HEAD
 import { Types } from "mongoose";
 import redisConfig from "../../config/redis.config";
 import type { ForCreateNotification } from "../functions/queueFunctions";
@@ -93,4 +94,43 @@ export async function postCleanupEnqueue(jobName: string, data: any) {
     removeOnFail: false, // Retains failed jobs for debugging
   });
   console.log(`Job ${jobName} added to Post Queue`, res.id);
+=======
+import redisConfig from "../../config/redis.config";
+import type { ForCreateNotification } from "../functions/queueFunctions";
+const emailQueue = new Queue("email-queue", {
+  connection: redisConfig,
+});
+const notificationQueue = new Queue("notification-queue", {
+  connection: redisConfig,
+});
+export async function emailEnqueue(to: string, sub: string, html: string) {
+  const res = await emailQueue.add(
+    "email",
+    { to, sub, html },
+    {
+      attempts: 3,
+      backoff: {
+        type: "exponential",
+        delay: 500,
+      },
+    },
+  );
+  console.log("Job added to Queue", res.id);
+}
+export async function notificationEnque(params: ForCreateNotification) {
+  const res = await notificationQueue.add(
+    "notification",
+    {
+      ...params,
+    },
+    {
+      attempts: 3,
+      backoff: {
+        type: "exponential",
+        delay: 500,
+      },
+    },
+  );
+  console.log("Job added to Queue", res.id);
+>>>>>>> f06d3345600cb5cf1db3807b038ee4d35032fe39
 }
