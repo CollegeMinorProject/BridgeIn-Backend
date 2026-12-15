@@ -95,10 +95,15 @@ export const updateCommentService = async (
 
 export const deleteCommentService = async (
   commentId: string,
-  commenterId: string,
+  userId: string,
 ) => {
-  return await Comment.findOneAndDelete({
-    _id: commentId,
-    commenter_id: commenterId,
-  });
+  const comment = await Comment.findById(commentId).select("commenter_id post_id").lean();
+  if (!comment) return null;
+
+  if (!comment.commenter_id.equals(userId)) {
+    const ownsPost = await Post.exists({ _id: comment.post_id, belong_to: userId });
+    if (!ownsPost) return null;
+  }
+
+  return Comment.findByIdAndDelete(commentId);
 };

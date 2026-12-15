@@ -37,7 +37,7 @@ export const processPostDeletionCleanup = async (data: {
     // 1. Delete associated comments and likes concurrently
     await Promise.all([
       like.deleteMany({ postid: postId }),
-      Comment.deleteMany({ postid: postId }),
+      Comment.deleteMany({ post_id: postId }),
     ]);
 
     // 2. Remove the image from Cloudinary if the post had one

@@ -58,17 +58,18 @@ export const updatePostService = async (
 
   post.text = newText;
 
-  // If the user uploaded a new image, handle the replacement via BullMQ
+  const oldImageUrl = post.image;
   if (newImage) {
-    const oldImageUrl = post.image;
-    post.image = await uploadOnCloudinary(newImage);
-
-    if (oldImageUrl) {
-      await postCleanupEnqueue("update-post-cleanup", { oldImageUrl });
-    }
+    const uploaded = await uploadOnCloudinary(newImage);
+    if (!uploaded) throw new ApiError(502, "Could not upload post image");
+    post.image = uploaded.url;
+    post.image_public_id = uploaded.publicId;
   }
 
   await post.save();
+  if (newImage && oldImageUrl && oldImageUrl !== post.image) {
+    await postCleanupEnqueue("update-post-cleanup", { oldImageUrl });
+  }
 
   return post;
 };

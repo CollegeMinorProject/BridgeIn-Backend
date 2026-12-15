@@ -55,16 +55,14 @@ export const updateComment = asyncHandler(async (req: any, res: any) => {
   return res.status(200).json(new ApiResponse(200, comment, "Comment updated"));
 });
 
-export const deleteComment = asyncHandler(async (req: any, res: any) => {
-  //only get route will use params other will use body to send data also use jod to check if comment Id is string Or not
+export const deleteComment = asyncHandler(async (req, res) => {
   const { commentId } = req.params;
-  const commenterId = req.user;
-  //no need to check is login route will hand this
-  if (!commenterId) {
-    throw new ApiError(401, "Unauthorized: User token is missing");
+  if (!req.user) throw new ApiError(401, "Unauthorized");
+  if (typeof commentId !== "string" || !Types.ObjectId.isValid(commentId)) {
+    throw new ApiError(400, "Invalid comment ID");
   }
 
-  const comment = await deleteCommentService(commentId, commenterId);
+  const comment = await deleteCommentService(commentId, req.user);
 
   if (!comment) throw new ApiError(404, "Comment not found or unauthorized");
   return res.status(200).json(new ApiResponse(200, null, "Comment deleted"));
