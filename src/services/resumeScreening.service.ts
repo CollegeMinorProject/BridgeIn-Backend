@@ -45,7 +45,7 @@ export const screenResumeAgainstJob = async (
 ): Promise<ScreeningResult> => {
   const apiKey = process.env.GEMINI_API_KEY?.trim() || process.env.GOOGLE_API_KEY?.trim();
   if (!apiKey) {
-    throw new ApiError(503, "AI résumé screening is unavailable because the server is missing a Gemini API key.");
+    throw new ApiError(503, "AI resume screening is unavailable because the server is missing a Gemini API key.");
   }
   const ai = new GoogleGenAI({ apiKey, vertexai: false });
 
@@ -143,7 +143,7 @@ ${JSON.stringify(jobPayload)}
         feedback.push(`Highlight relevant projects or achievements that demonstrate ${matchedSkills.join(", ")}.`);
       }
       if (missingSkills.length) {
-        feedback.push(`If you have experience with ${missingSkills.join(", ")}, add specific examples to your résumé.`);
+        feedback.push(`If you have experience with ${missingSkills.join(", ")}, add specific examples to your resume.`);
       }
       if (!verifiedSkills.size) {
         feedback.push("The posting did not provide any verifiable skill requirements for this comparison.");

@@ -12,6 +12,7 @@ import { ApiError } from "../../utils/ErrorHandling.ts/APIError";
 import { ApiResponse } from "../../utils/ErrorHandling.ts/APIResponse";
 import { resumeDownloadUrl } from "../../utils/cloudinary";
 import { verifyInterviewAccess } from "../../services/interviewAccess";
+import { closeInterviewRoom } from "../../config/socket.config";
 
 export const checkInterviewAccess = asyncHandler(async (req, res) => {
   await verifyInterviewAccess(req.params.applicationId, req.user);
@@ -120,11 +121,18 @@ export const updateApplicationStatus = asyncHandler(async (req, res) => {
     req.params.applicationId,
   );
   const status = req.body?.status;
-  if (status !== "accepted" && status !== "rejected") {
+  const afterInterview = application.status === "interview_scheduled";
+  if (afterInterview ? status !== "hired" && status !== "rejected"
+    : status !== "accepted" && status !== "rejected") {
     throw new ApiError(400, "Choose Accepted or Rejected");
   }
   const updated = await JobApplication.findOneAndUpdate(
-    { _id: application._id, status: { $in: ["applied", "interviewing"] } },
+    {
+      _id: application._id,
+      ...(afterInterview
+        ? { status: "interview_scheduled", interviewAt: { $lte: new Date() } }
+        : { status: { $in: ["applied", "interviewing"] } }),
+    },
     {
       $set: {
         status,
@@ -135,6 +143,8 @@ export const updateApplicationStatus = asyncHandler(async (req, res) => {
   ).select("status acceptedAt");
   if (!updated)
     throw new ApiError(409, "This application is no longer under review");
+
+  if (afterInterview) closeInterviewRoom(String(application._id));
 
   const notification = notificationEnque({
     recipient_id: String(application.candidate_id),

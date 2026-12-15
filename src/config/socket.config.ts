@@ -17,6 +17,13 @@ const interviewRoom = (roomId: string) => `interview:${roomId}`;
 // scope (not inside the connection handler) so it persists across connections.
 const whiteboardState: Record<string, any[]> = {};
 
+export function closeInterviewRoom(roomId: string) {
+  const room = interviewRoom(roomId);
+  io?.to(room).emit("interview-closed");
+  io?.in(room).socketsLeave(room);
+  delete whiteboardState[roomId];
+}
+
 export const getReceiverSocketId = (receiverId: string): string | undefined => {
   return Array.from(userSockets.get(receiverId) ?? []).at(-1);
 };
@@ -83,9 +90,17 @@ export const initializeSocket = (httpServer: HttpServer): Server => {
         const roomId = await verifyInterviewAccess(data?.roomId, userId);
         if (!socket.connected) return;
         const room = interviewRoom(roomId);
-        if (activeInterview === room) return;
+        if (activeInterview === room && socket.rooms.has(room)) return;
         if (activeInterview) await socket.leave(activeInterview);
         await socket.join(room);
+        // A decision can close the room between the access check and the join.
+        try {
+          await verifyInterviewAccess(roomId, userId);
+        } catch (error) {
+          await socket.leave(room);
+          throw error;
+        }
+        if (!socket.rooms.has(room)) return;
         activeInterview = room;
         socket.emit("joined-room", { roomId });
         socket.to(room).emit("user-joined", { id: userId });
