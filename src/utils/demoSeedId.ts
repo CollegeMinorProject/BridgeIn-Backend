@@ -6,6 +6,6 @@ export function demoSeedId(key: string) {
 }
 
 export function isSeededDemoAccount(email: string, id: Types.ObjectId) {
-  const match = /^(user(?:[1-9]|[1-4]\d|50)|recruiter(?:[1-9]|10)|admin1)@bridgein\.local$/.exec(email);
+  const match = /^(user(?:[1-9]|[1-4]\d|50)|recruiter(?:[1-9]|10)|englishteacher|javateacher|admin1)@bridgein\.local$/.exec(email);
   return Boolean(match && id.equals(demoSeedId(`user:${match[1]}`)));
 }

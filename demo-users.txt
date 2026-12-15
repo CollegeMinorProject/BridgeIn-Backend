@@ -59,4 +59,6 @@ recruiter7	recruiter7@bridgein.local	recruiter
 recruiter8	recruiter8@bridgein.local	recruiter
 recruiter9	recruiter9@bridgein.local	recruiter
 recruiter10	recruiter10@bridgein.local	recruiter
+englishteacher	englishteacher@bridgein.local	recruiter
+javateacher	javateacher@bridgein.local	recruiter
 admin1	admin1@bridgein.local	admin
