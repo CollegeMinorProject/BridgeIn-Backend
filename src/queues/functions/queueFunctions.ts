@@ -36,7 +36,7 @@ export const processPostDeletionCleanup = async (data: {
   try {
     // 1. Delete associated comments and likes concurrently
     await Promise.all([
-      like.deleteMany({ postid: postId }),
+      like.deleteMany({ post_id: postId }),
       Comment.deleteMany({ post_id: postId }),
     ]);
 
