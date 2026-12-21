@@ -16,7 +16,26 @@ import resumeRoutes from "./routes/resume.routes";
 import mockInterviewRoutes from "./routes/mockInterview.routes";
 import { productRateLimiter } from "./middleware/RateLimitter";
 
+import path from "node:path";
+import redis from "./config/redis.config";
+import mongoose from "mongoose";
+
 const app = express();
+
+app.get("/healthz", (_req, res) => {
+  const ready = mongoose.connection.readyState === 1 && redis.status === "ready";
+  res.sendStatus(ready ? 200 : 503);
+});
+
+if (process.env.SERVE_CLIENT === "true") {
+  const root = path.resolve("dist/client");
+  app.use(express.static(root));
+  // React routes such as /Post/:id overlap case-insensitive API routes.
+  app.get("/{*path}", (req, res, next) => {
+    if (!req.get("accept")?.includes("text/html") || req.path.startsWith("/api/")) return next();
+    res.sendFile(path.join(root, "index.html"));
+  });
+}
 // Keep forwarded IPs untrusted unless the deployment explicitly configures
 // its proxy addresses or a fixed number of proxy hops.
 const trustedProxy = process.env.TRUST_PROXY?.trim();
@@ -28,7 +47,7 @@ if (trustedProxy) {
 }
 app.use(
   cors({
-    origin: process.env.FRONTEND_URL || "http://localhost:5173",
+    origin: process.env.FRONTEND_URL || process.env.RENDER_EXTERNAL_URL || "http://localhost:5173",
     methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
     credentials: true,
   }),

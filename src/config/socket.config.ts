@@ -29,7 +29,7 @@ export const getReceiverSocketId = (receiverId: string): string | undefined => {
 };
 
 const getAllowedOrigins = (): string[] => {
-  const rawOrigins = process.env.CLIENT_URL || "http://localhost:5173";
+  const rawOrigins = process.env.CLIENT_URL || process.env.RENDER_EXTERNAL_URL || "http://localhost:5173";
   return rawOrigins
     .split(",")
     .map((origin) => origin.trim())

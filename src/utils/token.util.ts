@@ -31,13 +31,13 @@ export function setRefreshTokenAndAccessTokenInCookies(
   res
     .cookie("refreshToken", refreshToken, {
       httpOnly: true,
-      secure: false,
+      secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
       maxAge: 7 * 24 * 60 * 60 * 1000,
     })
     .cookie("accessToken", accessToken, {
       httpOnly: true,
-      secure: false,
+      secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
       maxAge: 12 * 60 * 60 * 1000,
     });
@@ -48,7 +48,7 @@ export function setAccessTokenInCookies(
 ): void {
   res.cookie("accessToken", accessToken, {
     httpOnly: true,
-    secure: false,
+    secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     maxAge: 12 * 60 * 60 * 1000,
   });

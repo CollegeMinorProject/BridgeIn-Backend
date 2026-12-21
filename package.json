@@ -7,7 +7,9 @@
     "dev": "tsx watch src/index.ts",
     "create-admin": "node --import tsx scripts/create-admin.ts",
     "seed-demo": "node --import tsx scripts/seed-demo.ts",
-    "create-search-indexes": "node --import tsx scripts/create-search-indexes.ts"
+    "create-search-indexes": "node --import tsx scripts/create-search-indexes.ts",
+    "build": "tsc",
+    "start": "node dist/index.js"
   },
   "keywords": [],
   "author": "",

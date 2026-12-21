@@ -37,7 +37,7 @@ function formatMessage(message: {
   sender_id: Types.ObjectId;
   conversation_id: Types.ObjectId;
   text?: string | null;
-  attachment_url?: string | null;
+  attachmentUrl?: string | null;
   createdAt: Date;
 }) {
   return {
@@ -45,7 +45,7 @@ function formatMessage(message: {
     senderId: String(message.sender_id),
     conversationId: String(message.conversation_id),
     text: message.text ?? "",
-    image: message.attachment_url,
+    image: message.attachmentUrl,
     createdAt: message.createdAt,
   };
 }
@@ -143,7 +143,7 @@ export async function saveChatMessage(userId: string, input: {
   }
 
   const message = await Message.create({
-    conversation_id: thread._id, sender_id: asId(userId), text, attachment_url: input.image,
+    conversation_id: thread._id, sender_id: asId(userId), text, attachmentUrl: input.image,
   });
   const updated = await Conversation.findById(thread._id).lean().orFail();
   const receiverId = otherId(updated, userId);

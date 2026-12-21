@@ -1,5 +1,5 @@
 import multer, { StorageEngine, FileFilterCallback } from "multer";
-import { Request, Response, NextFunction } from "express";
+import { Request } from "express";
 import path from "path";
 const fileFilter = (
   _req: Request,
